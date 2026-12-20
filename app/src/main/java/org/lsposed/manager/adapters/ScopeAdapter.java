@@ -186,7 +186,7 @@ public class ScopeAdapter extends EmptyStateRecyclerView.EmptyStateAdapter<Scope
         return preferences.getBoolean("filter_system_apps", true) && (info.applicationInfo.flags & ApplicationInfo.FLAG_SYSTEM) != 0;
     }
 
-    private int sortApps(AppInfo x, AppInfo y) {
+    private Comparator<AppInfo> buildSortComparator() {
         Comparator<PackageInfo> comparator = AppHelper.getAppListComparator(preferences.getInt("list_sort", 0), pm);
         Comparator<AppInfo> frameworkComparator = (a, b) -> {
             if (a.packageName.equals("system") == b.packageName.equals("system")) {
@@ -208,15 +208,17 @@ public class ScopeAdapter extends EmptyStateRecyclerView.EmptyStateAdapter<Scope
                 return 1;
             }
         };
-        boolean aChecked = checkedList.contains(x.application);
-        boolean bChecked = checkedList.contains(y.application);
-        if (aChecked == bChecked) {
-            return recommendedComparator.compare(x, y);
-        } else if (aChecked) {
-            return -1;
-        } else {
-            return 1;
-        }
+        return (x, y) -> {
+            boolean aChecked = checkedList.contains(x.application);
+            boolean bChecked = checkedList.contains(y.application);
+            if (aChecked == bChecked) {
+                return recommendedComparator.compare(x, y);
+            } else if (aChecked) {
+                return -1;
+            } else {
+                return 1;
+            }
+        };
     }
 
     private void checkRecommended() {
@@ -548,7 +550,7 @@ public class ScopeAdapter extends EmptyStateRecyclerView.EmptyStateAdapter<Scope
             tmpChkList.retainAll(installedList);
             checkedList = tmpChkList;
             recommendedList = tmpRecList;
-            searchList = tmpList.parallelStream().sorted(this::sortApps).collect(Collectors.toList());
+            searchList = tmpList.parallelStream().sorted(buildSortComparator()).collect(Collectors.toList());
 
             String queryStr = fragment.searchView != null ? fragment.searchView.getQuery().toString() : "";
 

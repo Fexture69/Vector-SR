@@ -26,12 +26,17 @@ dependencies {
  * reference. It is intentionally narrower than upstream's post-R8 verifier and is documented as a
  * toolchain adaptation rather than a source-identical backport.
  */
+// Absolute path captured as a String so the task stays configuration-cache compatible.
+val xResourcesIsolationSource =
+    file("src/main/java/android/content/res/XResources.java").absolutePath
+
 val checkXResourcesIsolationRelease by tasks.registering {
     group = "verification"
     description = "Reject XResources constructs known to leak through R8 synthetic class merging"
+    inputs.file(xResourcesIsolationSource)
 
     doLast {
-        val sourceFile = file("src/main/java/android/content/res/XResources.java")
+        val sourceFile = File(xResourcesIsolationSource)
         check(sourceFile.isFile) { "Missing ${sourceFile.path}" }
 
         // Comments contain examples of the forbidden constructs; remove them before scanning code.
