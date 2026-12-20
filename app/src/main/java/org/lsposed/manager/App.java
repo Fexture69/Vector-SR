@@ -240,7 +240,8 @@ public class App extends Application {
             }
         }, intentFilter, Context.RECEIVER_NOT_EXPORTED);
 
-        UpdateUtil.loadRemoteVersion();
+        // Client construction and OkHttp class loading are not free; keep them off the main thread.
+        getExecutorService().submit(UpdateUtil::loadRemoteVersion);
     }
 
     @NonNull

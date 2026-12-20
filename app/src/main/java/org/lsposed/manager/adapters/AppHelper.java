@@ -116,7 +116,10 @@ public class AppHelper {
     }
 
     public static Comparator<PackageInfo> getAppListComparator(int sort, PackageManager pm) {
-        ApplicationInfo.DisplayNameComparator displayNameComparator = new ApplicationInfo.DisplayNameComparator(pm);
+        // Labels come from the shared cache; DisplayNameComparator would reload each label on
+        // every comparison, turning a name sort into thousands of PackageManager calls.
+        Comparator<PackageInfo> byLabel =
+                (a, b) -> String.CASE_INSENSITIVE_ORDER.compare(labelOf(a, pm), labelOf(b, pm));
         return switch (sort) {
             case 7 ->
                     Collections.reverseOrder(Comparator.comparingLong((PackageInfo a) -> a.lastUpdateTime));
@@ -126,11 +129,14 @@ public class AppHelper {
             case 4 -> Comparator.comparingLong((PackageInfo a) -> a.firstInstallTime);
             case 3 -> Collections.reverseOrder(Comparator.comparing(a -> a.packageName));
             case 2 -> Comparator.comparing(a -> a.packageName);
-            case 1 ->
-                    Collections.reverseOrder((PackageInfo a, PackageInfo b) -> displayNameComparator.compare(a.applicationInfo, b.applicationInfo));
-            default ->
-                    (PackageInfo a, PackageInfo b) -> displayNameComparator.compare(a.applicationInfo, b.applicationInfo);
+            case 1 -> Collections.reverseOrder(byLabel);
+            default -> byLabel;
         };
+    }
+
+    private static String labelOf(PackageInfo info, PackageManager pm) {
+        var label = getAppLabel(info, pm);
+        return label == null ? "" : label.toString();
     }
 
     synchronized public static List<PackageInfo> getAppList(boolean force) {
